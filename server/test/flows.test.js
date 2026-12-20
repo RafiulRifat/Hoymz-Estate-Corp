@@ -78,7 +78,13 @@ test(
       .put("/api/user/saved")
       .send({ saved: [home.id], searches: ["?deal=buy"] })
       .expect(200);
-    await visitor.post("/api/user/logout").send({}).expect(200);
+    const logout = await visitor.post("/api/user/logout").send({}).expect(200);
+    const cleared = logout.headers["set-cookie"][0];
+    assert.match(cleared, /^homyz=;/);
+    assert.match(cleared, /Path=\/api/);
+    assert.match(cleared, /HttpOnly/);
+    assert.match(cleared, /SameSite=Lax/);
+    await visitor.get("/api/tours").expect(401);
     await visitor
       .post("/api/user/login")
       .send({ username: "visitor", password })

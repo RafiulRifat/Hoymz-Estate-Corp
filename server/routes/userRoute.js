@@ -52,6 +52,12 @@ const publicProfile = ({ id, saved, searches }) => ({
   saved,
   searches,
 });
+const sessionCookie = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: !!process.env.VERCEL || process.env.NODE_ENV === "production",
+  path: "/api",
+};
 async function signIn(req, res, account) {
   const key = token(),
     maxAge = 7 * 86400000;
@@ -62,13 +68,7 @@ async function signIn(req, res, account) {
       until: new Date(Date.now() + maxAge),
     },
   });
-  res.cookie("homyz", key, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: !!process.env.VERCEL || process.env.NODE_ENV === "production",
-    maxAge,
-    path: "/api",
-  });
+  res.cookie("homyz", key, { ...sessionCookie, maxAge });
   res.json(publicProfile(account));
 }
 export const userRoute = Router();
@@ -128,7 +128,7 @@ if (process.env.ENABLE_AUTH0 === "true")
 userRoute.post("/logout", async (req, res) => {
   if (req.session)
     await req.db.session.deleteMany({ where: { id: req.session } });
-  res.clearCookie("homyz", { path: "/api" }).json(null);
+  res.clearCookie("homyz", sessionCookie).json(null);
 });
 userRoute.put("/saved", requireUser, async (req, res) => {
   const { saved, searches } = req.body;
