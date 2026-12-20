@@ -1,36 +1,81 @@
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-    provider = "mongodb"
-    url      = env("DATABASE_URL")
+  provider = "mongodb"
+  url = env("MONGODB_URI")
 }
 
+// Every uniqueness constraint uses MongoDB's built-in _id index.
 model User {
-    id               String      @id @default(auto()) @map("_id") @db.ObjectId
-    name             String?
-    email            String      @unique
-    image            String?
-    bookedVisits     Json[]
-    favResidenciesID String[]    @db.ObjectId
-    ownedResidencies Residency[] @relation("Owner")
+  id String @id @map("_id")
+  password String?
+  saved String[]
+  searches String[]
+  createdAt DateTime @default(now())
+}
+
+model Session {
+  id String @id @map("_id")
+  user String
+  until DateTime
+}
+
+model Attempt {
+  id String @id @map("_id")
+  count Int
+  until DateTime
 }
 
 model Residency {
-    id          String   @id @default(auto()) @map("_id") @db.ObjectId
-    title       String
-    description String
-    price       Int
-    address     String
-    city        String
-    country     String
-    image       String
-    facilities  Json
-    userEmail   String
-    owner       User     @relation("Owner", fields: [userEmail], references: [email])
-    createdAt   DateTime @default(now())
-    updatedAt   DateTime @updatedAt
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  owner String
+  title String
+  description String
+  city String
+  country String
+  lat Float?
+  lng Float?
+  address String
+  zone String
+  kind String
+  deal String
+  price Int
+  beds Int
+  baths Int
+  parking Int
+  area Int
+  images String[]
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+}
 
-    @@unique(fields: [address, userEmail])
+model Photo {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  owner String
+  bytes Bytes
+  createdAt DateTime @default(now())
+}
+
+model Tour {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  homeId String @db.ObjectId
+  host String
+  guest String
+  date String
+  time String
+  start DateTime
+  mode String
+  note String
+  response String @default("")
+  status String @default("Requested")
+  revision Int @default(1)
+}
+
+// Atomic claims prevent double bookings even across different function instances.
+model Claim {
+  id String @id @map("_id")
+  tourId String @db.ObjectId
+  until DateTime
 }
