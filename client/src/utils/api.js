@@ -1,211 +1,27 @@
-import axios from "axios";
-import dayjs from "dayjs";
-
-import { toast } from "react-toastify";
-
-export const api = axios.create({
-     baseURL: "https://hoymz-estate-corp.vercel.app/api"
-
+export async function api(path, method = "GET", data, headers = {}) {
+  const r = await fetch("/api/" + path, {
+    method,
+    credentials: "same-origin",
+    signal: AbortSignal.timeout(15000),
+    headers: {
+      ...headers,
+      ...(data ? { "Content-Type": "application/json" } : {}),
+    },
+    body: data ? JSON.stringify(data) : undefined,
   });
-
-  export const getAllProperties = async () => {
-    try {
-      const response = await api.get("/residency/allresd", {
-        timeout: 10 * 1000,
-      });
-  
-      if (response.status === 400 || response.status === 500) {
-        throw response.data;
-      }
-      return response.data;
-    } catch (error) {
-      toast.error("Something went wrong");
-      throw error;
-    }
-  };
-
-
-  export const getProperty = async (id) => {
-    try {
-      const response = await api.get(`/residency/${id}`, {
-        timeout: 10 * 1000,
-      });
-  
-      if (response.status === 400 || response.status === 500) {
-        throw response.data;
-      }
-      return response.data;
-    } catch (error) {
-      toast.error("Something went wrong");
-      throw error;
-    }
-  };
-
-
-  export const createUser = async (email, token) => {
-    try {
-      await api.post(
-        `/user/register`,
-        { email },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-    } catch (error) {
-      toast.error("Something went wrong, Please try again");
-      throw error;
-    }
-  };
-
-
-  export const bookVisit = async (date, propertyId, email, token) => {
-    try {
-      await api.post(
-        `/user/bookVisit/${propertyId}`,
-        {
-          email,
-          id: propertyId,
-          date: dayjs(date).format("DD/MM/YYYY"),
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-    } catch (error) {
-      toast.error("Something went wrong, Please try again");
-      throw error;
-    }
-  };
-
-
-
-  export const removeBooking = async (id, email, token) => {
-    try {
-      await api.post(
-        `/user/removeBooking/${id}`,
-        {
-          email,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-    } catch (error) {
-      toast.error("Something went wrong, Please try again");
-  
-      throw error;
-    }
-  };
-
-
-
-
-  export const toFav = async (id, email, token) => {
-    try {
-      await api.post(
-        `/user/toFav/${id}`,
-        {
-          email,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-    } catch (e) {
-      throw e;
-    }
-  };
-
-
-
-  export const getAllFav = async (email, token) => {
-    if(!token) return 
-    try{
-  
-      const res = await api.post(
-        `/user/allFav`,
-        {
-          email,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-        
-      return res.data["favResidenciesID"]
-  
-    }catch(e)
-    {
-      toast.error("Something went wrong while fetching favs");
-      throw e
-    }
-  } 
-
-
-
-
-
-  export const getAllBookings = async (email, token) => {
-  
-    if(!token) return 
-    try {
-      const res = await api.post(
-        `/user/allBookings`,
-        {
-          email,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      return res.data["bookedVisits"];
-  
-      
-    } catch (error) {
-      toast.error("Something went wrong while fetching bookings");
-      throw error
-    }
+  if (!r.headers.get("content-type")?.includes("application/json"))
+    throw Error("Member services are unavailable. Try again later.");
+  const result = await r.json();
+  if (!r.ok) throw Error(result?.message || "Could not save your changes.");
+  return result;
+}
+export function read(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem("homyz." + key)) ?? fallback;
+  } catch {
+    return fallback;
   }
-
-
-
-
-
-  export const createResidency = async (data, token) => {
-    console.log(data)
-    try{
-      const res = await api.post(
-        `/residency/create`,
-        {
-          data
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      )
-    }catch(error)
-    {
-      throw error
-    }
-  }
-  
-  
-  
-  
-
-  
-  
+}
+export function store(key, value) {
+  localStorage.setItem("homyz." + key, JSON.stringify(value));
+}
